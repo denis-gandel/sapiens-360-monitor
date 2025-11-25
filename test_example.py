@@ -1,14 +1,11 @@
-# test_example.py
 import requests
 import json
 
-# URL base del microservicio
 BASE_URL = "http://localhost:7000"
 
 def test_monitoreo_academico():
     """Ejemplo de uso del endpoint principal con estructura JSON"""
     
-    # Datos de ejemplo para un estudiante de secundaria
     estudiante_data = {
         "subjects": [
             {
@@ -41,7 +38,6 @@ def test_monitoreo_academico():
         "specific_level": "Tercero de secundaria"
     }
     
-    # Realizar la petición
     response = requests.post(
         f"{BASE_URL}/monitoring/academic-performance",
         json=estudiante_data,
@@ -52,7 +48,6 @@ def test_monitoreo_academico():
         resultado = response.json()
         print("=== ANÁLISIS DE RENDIMIENTO ACADÉMICO (JSON) ===\n")
         
-        # Mostrar metadatos
         print("📋 METADATOS DEL ANÁLISIS:")
         metadata = resultado["metadata"]
         print(f"   Análisis ID: {metadata.get('analysis_id', 'N/A')}")
@@ -60,7 +55,6 @@ def test_monitoreo_academico():
         print(f"   Nivel específico: {metadata.get('specific_level', 'N/A')}")
         print(f"   Fecha análisis: {metadata.get('analysis_date', 'N/A')}\n")
         
-        # Mostrar reporte general estructurado
         general_report = resultado["general_report"]
         print("📊 REPORTE GENERAL:")
         print(f"   Promedio: {general_report['overall_average']}/100 (Mediana: {general_report['median']})")
@@ -68,11 +62,9 @@ def test_monitoreo_academico():
         print(f"   Aprobación: {general_report['pass_percentage']}% ({general_report['passed_subjects']}/{general_report['total_subjects']})")
         print(f"   Nota más alta: {general_report['highest_grade']} | Nota más baja: {general_report['lowest_grade']}")
         
-        # Distribución de notas
         dist = general_report["grade_distribution"]
         print(f"   Distribución: Excelentes({dist['excellent']}) | Buenas({dist['good']}) | Regulares({dist['regular']}) | Deficientes({dist['deficiencies']})\n")
         
-        # Mostrar análisis por materia (estructura JSON)
         print("📚 ANÁLISIS POR MATERIA (Estructura JSON):")
         for subject in resultado["subject_analysis"]:
             print(f"\n   📖 {subject['name']}:")
@@ -80,7 +72,6 @@ def test_monitoreo_academico():
             print(f"      Categoría: {subject['performance_category']} | Prioridad: {subject['improvement_priority']}/5")
             print(f"      Requiere atención: {'🚨 SÍ' if subject['requires_attention'] else '✅ No'}")
             
-            # Estadísticas estructuradas
             stats = subject['statistics']
             print(f"      Dominio: {stats['domain_level']} ({stats['achievement_percentage']}%)")
             if stats['strong_points']:
@@ -88,17 +79,14 @@ def test_monitoreo_academico():
             if stats['areas_for_improvement']:
                 print(f"      A mejorar: {', '.join(stats['areas_for_improvement'])}")
             
-            # Feedback procesado
             feedback = subject['feedback_processed']
             print(f"      Sentiment feedback: {feedback.get('sentiment', 'N/A')}")
             if feedback.get('alerts'):
                 print(f"      🚨 Alertas: {', '.join(feedback['alerts'])}")
             
-            # Recursos recomendados
             if subject.get('resources'):
                 print(f"      📚 Recursos: {len(subject['resources'])} disponibles")
         
-        # Mostrar alertas del sistema
         if resultado["alerts"]:
             print(f"\n🚨 ALERTAS DEL SISTEMA:")
             for alert in resultado["alerts"]:
@@ -108,7 +96,6 @@ def test_monitoreo_academico():
                     print(f"     Materias: {', '.join(alert['affected_subjects'])}")
                 print(f"     Acción: {alert.get('required_action', 'N/A')}")
         
-        # Mostrar acciones recomendadas estructuradas
         actions = resultado["recommended_actions"]
         print(f"\n🎯 ACCIONES RECOMENDADAS:")
         
@@ -127,7 +114,6 @@ def test_monitoreo_academico():
             for action in actions["medium_term"]:
                 print(f"      • {action.get('action', 'N/A')} ({action.get('estimated_time', 'N/A')})")
         
-        # Mostrar métricas de seguimiento
         tracking = resultado["tracking_metrics"]
         print(f"\n📈 MÉTRICAS DE SEGUIMIENTO:")
         print(f"   Índice de riesgo general: {tracking.get('overall_risk_index', 'N/A')}")
@@ -136,7 +122,6 @@ def test_monitoreo_academico():
         print(f"   Score motivacional: {tracking.get('motivational_score', 'N/A')}")
         print(f"   Materias que requieren tutor: {tracking.get('subjects_needing_tutor', 'N/A')}")
         
-        # Mostrar JSON completo (opcional, para debugging)
         print(f"\n🔧 JSON COMPLETO (para integración):")
         print(json.dumps(resultado, indent=2, ensure_ascii=False))
             
@@ -170,21 +155,16 @@ if __name__ == "__main__":
     print("🚀 Probando Microservicio de Monitoreo Académico\n")
     
     try:
-        # Verificar que el servicio esté funcionando
         test_health_check()
         
-        # Probar análisis completo
         test_monitoreo_academico()
         
-        # Probar endpoint de recursos
         test_recursos_materia()
         
     except requests.exceptions.ConnectionError:
         print("❌ No se puede conectar al microservicio.")
         print("   Asegúrate de que esté ejecutándose en http://localhost:7000")
         print("   Ejecuta: python main.py")
-
-# Ejemplo de datos adicionales para diferentes niveles educativos
 
 EJEMPLO_PRIMARIA = {
     "subjects": [

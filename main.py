@@ -53,7 +53,51 @@ async def obtain_resources_subject(subject_name: str):
 @app.get("/health")
 async def health_check():
     """Endpoint de salud del servicio"""
-    return {"status": "healthy", "service": "Monitoreo Académico", "version": "1.0.0"}
+    return {"status": "healthy", "service": "Monitoreo Académico", "version": "2.0.0"}
+
+
+@app.get(
+    "/monitoring/model-info",
+    summary="Información del modelo ML",
+    description="Obtiene información sobre el modelo de Machine Learning actual"
+)
+async def get_model_info():
+    """Endpoint para obtener información del modelo ML"""
+    return {
+        "model_type": "Random Forest",
+        "version": "2.0.0",
+        "features": [
+            "Predicción de riesgo de pérdida del año",
+            "Análisis de importancia de características",
+            "Recomendaciones personalizadas basadas en ML",
+            "Predicción de promedio final"
+        ],
+        "trained": monitoring_service.ml_predictor.is_trained,
+        "feature_count": len(monitoring_service.ml_predictor.feature_names)
+    }
+
+
+@app.post(
+    "/monitoring/predict-risk-only",
+    summary="Predicción rápida de riesgo",
+    description="Realiza solo la predicción ML de riesgo sin análisis completo"
+)
+async def predict_risk_only(data: StudentData):
+    """Endpoint para predicción rápida de riesgo ML"""
+    try:
+        prediction = monitoring_service.ml_predictor.predict_risk(data.subjects)
+        return {
+            "student_data": {
+                "grade": data.academic_grade.value,
+                "level": data.specific_level,
+                "subjects_count": len(data.subjects)
+            },
+            "ml_prediction": prediction
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Error en predicción ML: {str(e)}"
+        )
 
 
 if __name__ == "__main__":

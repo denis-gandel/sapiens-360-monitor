@@ -10,11 +10,14 @@ from src.models.distribution_notes import DistributionNotes
 from src.models.general_report import GeneralReport
 from src.models.recommended_actions import RecommendedActions
 from src.models.complete_report import CompleteReport
+from src.services.ml_predictor import MLPredictor
 
 
 class AcademicMonitoring:
 
     def __init__(self):
+        self.ml_predictor = MLPredictor()
+        
         self.resources_by_subject = {
             # Matemáticas
             "matematicas": {
@@ -123,11 +126,9 @@ class AcademicMonitoring:
             return "Deficiente"
 
     def obtain_resources_subject(self, subject_name: str) -> List[Dict[str, str]]:
-        """Obtiene recursos específicos para una materia"""
         name_lower = subject_name.lower()
         resources = []
 
-        # Buscar coincidencias por palabras clave
         for key, value in self.resources_by_subject.items():
             if key in name_lower or any(
                 palabra in name_lower for palabra in key.split()
@@ -140,7 +141,6 @@ class AcademicMonitoring:
                     resources.extend(value["plataformas"])
                 break
 
-        # Si no encuentra recursos específicos, proporciona recursos generales
         if not resources:
             resources = [
                 {
@@ -160,10 +160,8 @@ class AcademicMonitoring:
     def process_teacher_feedback(
         self, feedback: str
     ) -> Dict[str, Union[str, List[str]]]:
-        """Procesa el feedback del docente y extrae información estructurada"""
         feedback_lower = feedback.lower()
 
-        # Detectar aspectos positivos
         positive_aspects = []
         if any(
             word in feedback_lower
@@ -181,7 +179,6 @@ class AcademicMonitoring:
         ):
             positive_aspects.append("comprension_conceptual")
 
-        # Detectar áreas de mejora
         areas_improvement = []
         if any(
             word in feedback_lower
@@ -198,7 +195,6 @@ class AcademicMonitoring:
         ):
             areas_improvement.append("necesita_practica")
 
-        # Detectar alertas
         alerts = []
         if any(
             word in feedback_lower
@@ -225,7 +221,6 @@ class AcademicMonitoring:
         }
 
     def calculate_improvement_priority(self, grade: float, feedback_data: Dict) -> int:
-        """Calcula la prioridad de mejora (1-5)"""
         priority = 1
 
         if grade < 30:
@@ -237,7 +232,6 @@ class AcademicMonitoring:
         elif grade < 85:
             priority = 2
 
-        # Ajustar según feedback
         if "situacion_critica" in feedback_data.get("alertas", []):
             priority = min(5, priority + 1)
         if "problema_asistencia" in feedback_data.get("alertas", []):
@@ -248,7 +242,6 @@ class AcademicMonitoring:
     def generate_structured_recommendations(
         self, subject: Subject, grade: str, level: str, priority: int
     ) -> List[Dict[str, Union[str, int]]]:
-        """Genera recomendaciones estructuradas con metadatos"""
         recommendations = []
         grade = subject.final_grade
 
@@ -325,7 +318,6 @@ class AcademicMonitoring:
             subject.final_grade, feedback_processed
         )
 
-        # Determinar áreas fuertes y de mejora basadas en la nota
         strong_points = []
         improvement_areas = []
 
@@ -337,7 +329,6 @@ class AcademicMonitoring:
         else:
             improvement_areas.extend(["conceptos_fundamentales", "practica_ejercicios"])
 
-        # Agregar áreas del feedback
         strong_points.extend(feedback_processed.get("aspectos_positivos", []))
         improvement_areas.extend(feedback_processed.get("areas_mejora", []))
 
@@ -388,7 +379,6 @@ class AcademicMonitoring:
         passed_subjects = sum(1 for grade in grades if grade >= 51)
         failed_subjects = len(grades) - passed_subjects
 
-        # Determine overall status and risk level
         if average >= 85:
             overall_status = "Excellent"
             risk_level = "low"
@@ -402,7 +392,6 @@ class AcademicMonitoring:
             overall_status = "Deficient"
             risk_level = "high"
 
-        # Determine trend (simplified for this example)
         trend = "stable"
         if deficient_subjects > excellent_subjects:
             trend = "needs_attention"
@@ -434,12 +423,10 @@ class AcademicMonitoring:
     def generate_recommended_actions(
         self, report: GeneralReport, subjects_analysis: List[AnalysisSubject]
     ) -> RecommendedActions:
-        """Genera acciones recomendadas estructuradas por tiempo"""
         immediate = []
         short_term = []
         medium_term = []
 
-        # Acciones inmediatas (basadas en materias críticas)
         critical_subjects = [m for m in subjects_analysis if m.requires_attention]
         if critical_subjects:
             immediate.append(
@@ -459,7 +446,6 @@ class AcademicMonitoring:
                 }
             )
 
-        # Acciones de corto plazo
         if report.risk_level in ["medio", "alto"]:
             short_term.extend(
                 [
@@ -478,7 +464,6 @@ class AcademicMonitoring:
                 ]
             )
 
-        # Acciones de mediano plazo
         medium_term.extend(
             [
                 {
@@ -503,7 +488,6 @@ class AcademicMonitoring:
     def generate_alerts(
         self, subjects_analysis: List[AnalysisSubject]
     ) -> List[Dict[str, Union[str, int]]]:
-        """Genera alertas basadas en el análisis"""
         alerts = []
 
         critical_subjects = [m for m in subjects_analysis if m.grade < 30]
@@ -530,7 +514,6 @@ class AcademicMonitoring:
                 }
             )
 
-        # Detectar alertas del feedback de profesores
         feedback_alerts = []
         for subject in subjects_analysis:
             if "situacion_critica" in subject.feedback_processed.get("alerts", []):
@@ -552,7 +535,6 @@ class AcademicMonitoring:
     def calculate_metrics_tracking(
         self, report: GeneralReport, analysis_subjects: List[AnalysisSubject]
     ) -> Dict[str, Union[float, int]]:
-        """Calcula métricas para seguimiento futuro"""
         return {
             "general_risk_index": round(
                 (report.failed_subjects / report.total_subjects) * 100, 1
@@ -596,8 +578,6 @@ class AcademicMonitoring:
         }
 
     def process_complete_analysis(self, data: StudentData) -> CompleteReport:
-        """Procesa el análisis completo del estudiante con estructura JSON"""
-        # Analizar cada materia
         subjects_analysis = []
         for subject in data.subjects:
             analysis_subject = self.analyze_subject(
@@ -605,22 +585,43 @@ class AcademicMonitoring:
             )
             subjects_analysis.append(analysis_subject)
 
-        # Generar reporte general
         general_report = self.generate_general_report(data.subjects)
 
-        # Generar acciones recomendadas
+        ml_prediction = self.ml_predictor.predict_risk(data.subjects)
+        
+        ml_recommendations = self.ml_predictor.generate_ml_recommendations(
+            data.subjects,
+            ml_prediction
+        )
+        
+        if ml_prediction.risk_level == "critico" and general_report.risk_level != "high":
+            general_report.risk_level = "high"
+        elif ml_prediction.risk_level == "alto" and general_report.risk_level == "low":
+            general_report.risk_level = "medium"
+
         actions = self.generate_recommended_actions(general_report, subjects_analysis)
 
-        # Generar alertas
         alertas = self.generate_alerts(subjects_analysis)
+        
+        if ml_prediction.risk_level in ["critico", "alto"]:
+            alertas.insert(0, {
+                "type": "prediccion_ml_riesgo_alto",
+                "level": "alto" if ml_prediction.risk_level == "critico" else "medio",
+                "description": f"El modelo ML predice un riesgo {ml_prediction.risk_level} de pérdida del año ({ml_prediction.risk_probability*100:.1f}%)",
+                "affected_subjects": [],
+                "action_required": "revisar_recomendaciones_ml",
+                "key_factors": ml_prediction.key_risk_factors
+            })
 
-        # Calcular métricas de seguimiento
         metrics = self.calculate_metrics_tracking(general_report, subjects_analysis)
+        
+        metrics["ml_risk_probability"] = round(ml_prediction.risk_probability * 100, 1)
+        metrics["ml_predicted_average"] = ml_prediction.predicted_final_average
 
-        # Metadatos del análisis
         metadata = {
             "analysis_date": datetime.now().isoformat(),
-            "algorithm_version": "1.0.0",
+            "algorithm_version": "2.0.0",
+            "ml_enabled": "true",
             "academic_grade": data.academic_grade.value,
             "specific_level": data.specific_level,
             "total_subjects_analyzed": str(len(data.subjects)),
@@ -633,4 +634,6 @@ class AcademicMonitoring:
             recommended_actions=actions,
             alerts=alertas,
             tracking_metrics=metrics,
+            ml_prediction=ml_prediction,
+            ml_recommendations=ml_recommendations,
         )

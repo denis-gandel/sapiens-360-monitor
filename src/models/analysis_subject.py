@@ -13,4 +13,4 @@ class AnalysisSubject(BaseModel):
     recommendations: List[Dict[str, Union[str, int]]]
     resources: List[Dict[str, str]]
     requires_attention: bool
-    improvement_priority: int  # 1-5, donde 5 es máxima prioridad
+    improvement_priority: int
